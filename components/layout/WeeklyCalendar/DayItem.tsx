@@ -3,7 +3,7 @@ import { Text, TouchableOpacity } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 interface DayItemProps {
-	item: { day: string; num: string };
+	item: { day: string; num: string; display: string };
 	isActive: boolean;
 	onPress: () => void;
 }
@@ -42,7 +42,7 @@ export default function DayItem({ item, isActive, onPress }: DayItemProps) {
 					style={{ fontFamily: "PoppinsBold" }}
 					className={`text-lg mt-1 ${isActive ? "text-white" : "text-slate-800"}`}
 				>
-					{item.num}
+					{item.display}
 				</Text>
 			</TouchableOpacity>
 		</Animated.View>

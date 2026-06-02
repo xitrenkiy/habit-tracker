@@ -6,9 +6,10 @@ import { Flame } from "lucide-react-native";
 interface HeaderProps {
 	userName: string;
 	streak?: number;
+	greeting?: string;
 }
 
-export default function Header({ userName, streak = 0 }: HeaderProps) {
+export default function Header({ userName, streak = 0, greeting = "Good Morning," }: HeaderProps) {
 	return (
 		<LinearGradient
 			colors={["#ccfbf1", "#f0fdfa", "#f8fafc"]}
@@ -18,14 +19,17 @@ export default function Header({ userName, streak = 0 }: HeaderProps) {
 		>
 			<View className="flex-row justify-between items-start">
 				<View>
-					<View className="flex-row items-center">
+					<View className="flex-row items-center flex-wrap">
 						<Text style={{ fontFamily: "PoppinsRegular" }} className="text-xl text-teal-700">
-							Good Morning,
+							{greeting}
 						</Text>
 						{streak > 0 && (
 							<View className="flex-row items-center bg-orange-100 px-2 py-1 rounded-lg ml-2">
 								<Flame size={14} color="#ea580c" />
-								<Text style={{ fontFamily: "PoppinsBold" }} className="text-xs text-orange-600 ml-1">
+								<Text
+									style={{ fontFamily: "PoppinsBold" }}
+									className="text-xs text-orange-600 ml-1"
+								>
 									{streak} Days
 								</Text>
 							</View>

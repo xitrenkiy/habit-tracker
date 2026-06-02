@@ -1,49 +1,47 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
-import { supabase } from "../../lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { registerSchema } from "@/lib/schemas/AuthSchema";
+
+interface FieldErrors {
+	name?: string;
+	email?: string;
+	password?: string;
+}
 
 export default function Register() {
 	const router = useRouter();
-
+	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
-	const [name, setName] = useState("");
 	const [loading, setLoading] = useState(false);
+	const [errors, setErrors] = useState<FieldErrors>({});
 
 	const handleRegister = async () => {
-		if (!email || !password || !name) {
-			Alert.alert("Error", "All fields are required");
-			return;
-		}
+		setErrors({});
+		const result = registerSchema.safeParse({ name, email, password });
 
-		if (password.length < 8) {
-			Alert.alert("Error", "Password must be at least 8 characters");
-			return;
-		}
-
-		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-		if (!emailRegex.test(email)) {
-			Alert.alert("Error", "Invalid email format");
+		if (!result.success) {
+			const fieldErrors: FieldErrors = {};
+			result.error.issues.forEach((e) => {
+				const field = e.path[0] as keyof FieldErrors;
+				if (!fieldErrors[field]) fieldErrors[field] = e.message;
+			});
+			setErrors(fieldErrors);
 			return;
 		}
 
 		setLoading(true);
-
 		const { error } = await supabase.auth.signUp({
 			email,
 			password,
-			options: {
-				data: {
-					full_name: name,
-				},
-			},
+			options: { data: { full_name: name } },
 		});
-
 		setLoading(false);
 
 		if (error) {
-			Alert.alert("Registration Error", error.message);
+			setErrors({ email: error.message });
 			return;
 		}
 
@@ -68,38 +66,68 @@ export default function Register() {
 			<View>
 				<TextInput
 					style={{ fontFamily: "PoppinsRegular" }}
-					className="border border-slate-200 p-4 rounded-2xl text-base bg-white text-slate-800 shadow-sm"
+					className={`border p-4 rounded-2xl text-base bg-white text-slate-800 ${
+						errors.name ? "border-red-400" : "border-slate-200"
+					}`}
 					placeholder="Full Name"
 					placeholderTextColor="#94a3b8"
 					value={name}
-					onChangeText={setName}
+					onChangeText={(t) => {
+						setName(t);
+						setErrors((p) => ({ ...p, name: undefined }));
+					}}
 					editable={!loading}
 				/>
+				{errors.name && (
+					<Text style={{ fontFamily: "PoppinsRegular" }} className="text-red-500 text-xs mt-1 ml-1">
+						{errors.name}
+					</Text>
+				)}
 
 				<TextInput
 					style={{ fontFamily: "PoppinsRegular" }}
-					className="border border-slate-200 p-4 rounded-2xl text-base bg-white text-slate-800 shadow-sm mt-4"
+					className={`border p-4 rounded-2xl text-base bg-white text-slate-800 mt-4 ${
+						errors.email ? "border-red-400" : "border-slate-200"
+					}`}
 					placeholder="Email Address"
 					placeholderTextColor="#94a3b8"
 					keyboardType="email-address"
 					autoCapitalize="none"
 					autoComplete="email"
 					value={email}
-					onChangeText={setEmail}
+					onChangeText={(t) => {
+						setEmail(t);
+						setErrors((p) => ({ ...p, email: undefined }));
+					}}
 					editable={!loading}
 				/>
+				{errors.email && (
+					<Text style={{ fontFamily: "PoppinsRegular" }} className="text-red-500 text-xs mt-1 ml-1">
+						{errors.email}
+					</Text>
+				)}
 
 				<TextInput
 					style={{ fontFamily: "PoppinsRegular" }}
-					className="border border-slate-200 p-4 rounded-2xl text-base bg-white text-slate-800 shadow-sm mt-4"
+					className={`border p-4 rounded-2xl text-base bg-white text-slate-800 mt-4 ${
+						errors.password ? "border-red-400" : "border-slate-200"
+					}`}
 					placeholder="Password"
 					placeholderTextColor="#94a3b8"
 					secureTextEntry
 					autoComplete="new-password"
 					value={password}
-					onChangeText={setPassword}
+					onChangeText={(t) => {
+						setPassword(t);
+						setErrors((p) => ({ ...p, password: undefined }));
+					}}
 					editable={!loading}
 				/>
+				{errors.password && (
+					<Text style={{ fontFamily: "PoppinsRegular" }} className="text-red-500 text-xs mt-1 ml-1">
+						{errors.password}
+					</Text>
+				)}
 			</View>
 
 			<TouchableOpacity
@@ -121,7 +149,7 @@ export default function Register() {
 					style={{ fontFamily: "PoppinsSemiBold" }}
 					className="text-teal-700 text-center text-base"
 				>
-					Already have an account? Log in
+					Already have an account? <Text className="underline">Log in</Text>
 				</Text>
 			</TouchableOpacity>
 		</View>

@@ -9,6 +9,10 @@ import {
 	Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
 import * as SplashScreen from "expo-splash-screen";
+import { HabitsProvider } from "@/context/HabitsContext";
+import { SettingsProvider } from "@/context/SettingsContext";
+import { TagsProvider } from "@/context/TagsContext";
+import { syncActiveReminders } from "@/lib/reminders";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,9 +34,7 @@ export default function RootLayout() {
 			setInitialized(true);
 		});
 
-		const {
-			data: { subscription },
-		} = supabase.auth.onAuthStateChange((_event, session) => {
+		const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
 			setSession(session);
 		});
 
@@ -47,9 +49,7 @@ export default function RootLayout() {
 
 	useEffect(() => {
 		if (!initialized || !fontsLoaded) return;
-
 		const inAuthGroup = segments[0] === "(auth)";
-
 		if (!session && !inAuthGroup) {
 			router.replace("/(auth)/register");
 		} else if (session && inAuthGroup) {
@@ -57,14 +57,26 @@ export default function RootLayout() {
 		}
 	}, [session, initialized, segments, fontsLoaded]);
 
+	useEffect(() => {
+		if (session) {
+			syncActiveReminders();
+		}
+	}, [session]);
+
 	if (!initialized || !fontsLoaded) {
 		return null;
 	}
 
 	return (
-		<Stack screenOptions={{ headerShown: false }}>
-			<Stack.Screen name="(tabs)" />
-			<Stack.Screen name="(auth)" />
-		</Stack>
+		<SettingsProvider>
+			<TagsProvider>
+				<HabitsProvider>
+					<Stack screenOptions={{ headerShown: false }}>
+						<Stack.Screen name="(tabs)" />
+						<Stack.Screen name="(auth)" />
+					</Stack>
+				</HabitsProvider>
+			</TagsProvider>
+		</SettingsProvider>
 	);
 }
